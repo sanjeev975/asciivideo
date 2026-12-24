@@ -29,171 +29,109 @@ FONT_CANDIDATES = [
     "consolab.ttf", "consola.ttf",                          # Windows
 ]
 
-# Palette (all text colors meet WCAG AA 4.5:1 against the background)
-BG_DEEP = "#0b0720"
-BG_PANEL = "#1a1038"
-TEXT = "#f4f0ff"
-TEXT_MUTED = "#c9b8e8"
-CYAN = "#5ef2ff"
-MAGENTA = "#ff6fd8"
-LILAC = "#b9a6ff"
-MINT = "#7dffb3"
+# Palette: clean studio white with botanical green
+BG = "#F7FAF8"
+SURFACE = "#FFFFFF"
+BORDER = "#CBD5D1"
+TEXT = "#111827"
+MUTED = "#4B5563"
+GREEN = "#047857"
+GREEN_HOVER = "#065F46"
+SOFT_GREEN = "#ECFDF5"
 
 THEME_CSS = f"""
 <style>
 .stApp {{
-    background: linear-gradient(160deg, {BG_DEEP} 0%, {BG_PANEL} 45%, #0d2b3a 100%);
-    background-attachment: fixed;
+    background: {BG};
     color: {TEXT};
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-}}
-.stApp p, .stApp span, .stApp label, .stApp small, .stApp div,
-.stApp [data-testid="stMarkdownContainer"] p,
-.stApp [data-testid="stWidgetLabel"] p,
-.stApp [data-testid="stCaptionContainer"] p {{
-    color: {TEXT};
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }}
 #MainMenu, footer {{ visibility: hidden; }}
 header[data-testid="stHeader"] {{ background: transparent !important; }}
+.block-container {{ max-width: 960px; padding-top: 2rem; }}
 
-.title-row {{
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    margin: 0.5rem 0 0.2rem 0;
-}}
-.title {{
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+/* Header */
+.app-header {{ text-align: center; margin-bottom: 1.5rem; }}
+.app-title {{
+    font-size: 2rem;
     font-weight: 800;
-    font-size: 2.2rem;
-    letter-spacing: 1px;
-    background: linear-gradient(90deg, {MAGENTA}, {CYAN}, {LILAC});
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: {TEXT};
+    margin: 0;
+    letter-spacing: -0.01em;
 }}
-.eq {{ display: flex; align-items: flex-end; gap: 3px; height: 28px; }}
-.eq span {{
-    display: block;
-    width: 5px;
-    height: 100%;
-    border-radius: 2px;
-    background: {CYAN};
-    transform-origin: bottom;
-    animation: bounce 1.2s ease-in-out infinite;
+.app-sub {{
+    color: {MUTED};
+    font-size: 1rem;
+    margin: 0.5rem 0 0.9rem 0;
 }}
-.eq span:nth-child(2) {{ animation-delay: 0.2s; background: {MAGENTA}; }}
-.eq span:nth-child(3) {{ animation-delay: 0.4s; background: {LILAC}; }}
-.eq span:nth-child(4) {{ animation-delay: 0.1s; background: {MAGENTA}; }}
-.eq span:nth-child(5) {{ animation-delay: 0.3s; background: {CYAN}; }}
-@keyframes bounce {{
-    0%, 100% {{ transform: scaleY(0.3); }}
-    50%      {{ transform: scaleY(1); }}
-}}
-
-.subtitle {{
-    text-align: center;
-    color: {TEXT_MUTED};
-    font-size: 0.95rem;
-    margin-bottom: 1.5rem;
-}}
-.chord {{
+.badges {{
     display: inline-block;
-    padding: 2px 10px;
-    margin: 0 3px;
-    border: 1px solid {CYAN};
+    padding: 4px 14px;
     border-radius: 999px;
-    color: {CYAN};
-    font-size: 0.8rem;
-}}
-
-[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label {{
-    color: {TEXT} !important;
+    background: {SOFT_GREEN};
+    color: {GREEN};
+    border: 1px solid {BORDER};
+    font-size: 0.85rem;
     font-weight: 600;
 }}
-[data-testid="stRadio"] label p, [data-testid="stRadio"] label div {{
-    color: {TEXT} !important;
-}}
-[data-testid="stRadio"] input:checked + div {{
-    background-color: {MAGENTA} !important;
-    border-color: {MAGENTA} !important;
+
+/* Text */
+[data-testid="stMarkdownContainer"] p {{ color: {TEXT}; }}
+[data-testid="stWidgetLabel"] p {{ color: {TEXT} !important; font-weight: 600; }}
+
+/* Control panels: white cards with sage borders */
+[data-testid="column"] > div {{
+    background: {SURFACE};
+    border: 1px solid {BORDER};
+    border-radius: 12px;
+    padding: 1rem;
 }}
 
-[data-testid="stSelectbox"] div[data-baseweb="select"] > div {{
-    background-color: {BG_PANEL} !important;
-    border: 1px solid {CYAN} !important;
-    color: {TEXT} !important;
-}}
-[data-testid="stSelectbox"] div[data-baseweb="select"] span,
-[data-testid="stSelectbox"] div[data-baseweb="select"] div {{
-    color: {TEXT} !important;
-}}
-[data-baseweb="popover"] ul, [data-baseweb="popover"] li {{
-    background-color: {BG_PANEL} !important;
-    color: {TEXT} !important;
-}}
-[data-baseweb="popover"] li:hover {{
-    background-color: rgba(255, 111, 216, 0.25) !important;
-}}
-
-[data-testid="stSlider"] div[role="slider"] {{
-    background-color: {MAGENTA} !important;
-    box-shadow: 0 0 0 4px rgba(255, 111, 216, 0.25);
-}}
-[data-testid="stSlider"] [data-testid="stThumbValue"],
-[data-testid="stSlider"] [data-testid="stTickBarMin"],
-[data-testid="stSlider"] [data-testid="stTickBarMax"] {{
-    color: {TEXT_MUTED} !important;
-}}
-
+/* File uploader */
 [data-testid="stFileUploader"] section {{
-    border: 1px dashed {CYAN} !important;
-    background: rgba(94, 242, 255, 0.06) !important;
+    background: {SURFACE} !important;
+    border: 1px dashed {BORDER} !important;
     border-radius: 12px;
 }}
-[data-testid="stFileUploader"] section *,
-[data-testid="stFileUploaderDropzoneInstructions"] * {{
-    color: {TEXT_MUTED} !important;
-}}
+[data-testid="stFileUploader"] section small,
+[data-testid="stFileUploaderDropzoneInstructions"] * {{ color: {MUTED} !important; }}
 [data-testid="stFileUploader"] button {{
-    background: transparent !important;
-    color: {CYAN} !important;
-    border: 1px solid {CYAN} !important;
+    background: {SURFACE} !important;
+    color: {GREEN} !important;
+    border: 1px solid {GREEN} !important;
     border-radius: 999px;
-}}
-[data-testid="stFileUploaderFile"] * {{
-    color: {TEXT} !important;
 }}
 
+/* Buttons */
 .stButton > button, .stDownloadButton > button {{
-    background: linear-gradient(90deg, {MAGENTA}, {LILAC});
-    color: {BG_DEEP} !important;
-    font-weight: 700;
-    border: none;
-    border-radius: 999px;
-    padding: 0.5rem 1.5rem;
+    background: {GREEN};
+    color: #FFFFFF !important;
+    border: 1px solid {GREEN};
+    border-radius: 10px;
+    font-weight: 600;
+    padding: 0.5rem 1.4rem;
 }}
 .stButton > button:hover, .stDownloadButton > button:hover {{
-    background: linear-gradient(90deg, {CYAN}, {LILAC});
-    color: {BG_DEEP} !important;
+    background: {GREEN_HOVER};
+    border-color: {GREEN_HOVER};
+    color: #FFFFFF !important;
 }}
 .stButton > button:focus-visible, .stDownloadButton > button:focus-visible {{
-    outline: 3px solid {MINT};
+    outline: 3px solid rgba(4, 120, 87, 0.35);
     outline-offset: 2px;
 }}
 
-[data-testid="stProgress"] > div > div > div > div {{
-    background: linear-gradient(90deg, {MAGENTA}, {CYAN}) !important;
-}}
+/* Progress bar and output video */
+[data-testid="stProgress"] > div > div > div > div {{ background: {GREEN} !important; }}
+video {{ border-radius: 12px; border: 1px solid {BORDER}; }}
 
-video {{
-    border-radius: 12px;
-    border: 1px solid rgba(94, 242, 255, 0.5);
+/* Phones */
+@media (max-width: 640px) {{
+    .block-container {{ padding-left: 1rem; padding-right: 1rem; }}
+    .app-title {{ font-size: 1.6rem; }}
 }}
 </style>
 """
-
 
 @st.cache_resource(show_spinner="Loading background model (first time only)...")
 def get_session():
@@ -395,18 +333,10 @@ st.set_page_config(page_title="ASCII Video Converter", page_icon="🎵", layout=
 st.markdown(THEME_CSS, unsafe_allow_html=True)
 
 st.markdown(
-    '<div class="title-row">'
-    '<div class="eq"><span></span><span></span><span></span><span></span><span></span></div>'
-    '<div class="title">ASCII Video Converter</div>'
-    '<div class="eq"><span></span><span></span><span></span><span></span><span></span></div>'
-    '</div>',
-    unsafe_allow_html=True,
-)
-st.markdown(
-    '<div class="subtitle">'
-    '<span class="chord">Am</span><span class="chord">F</span>'
-    '<span class="chord">C</span><span class="chord">G</span><br><br>'
-    'Upload a short clip. The background fades out and every frame flows into text.'
+    '<div class="app-header">'
+    '<h1 class="app-title">ASCII Video Converter</h1>'
+    '<p class="app-sub">Upload a short clip. The background fades out and every frame flows into text.</p>'
+    '<span class="badges">MP4 · ASCII · Audio kept</span>'
     '</div>',
     unsafe_allow_html=True,
 )
