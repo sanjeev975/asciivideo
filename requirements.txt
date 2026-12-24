@@ -1,0 +1,5 @@
+streamlit
+rembg[cpu]
+opencv-python-headless
+numpy
+pillow
