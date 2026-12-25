@@ -8,6 +8,15 @@ import numpy as np
 import streamlit as st
 from PIL import Image, ImageDraw, ImageFont
 from rembg import remove, new_session
+from io import BytesIO
+from PIL import ImageOps
+
+try:
+    from pillow_heif import register_heif_opener
+    register_heif_opener()
+    HEIC_OK = True
+except ImportError:
+    HEIC_OK = False
 
 # Character sets (ramps are adapted from the terminal_ascii_art project, MIT licensed).
 # Each set starts with a space so the background stays blank.
@@ -375,10 +384,14 @@ def convert(input_path, output_path, chars, cols, color_mode, bg_mode, glow, qua
 
 
 def convert_image(data, chars, cols, color_mode, bg_mode, glow, quant, invert):
-    """Convert one image to an ASCII PNG using the same frame pipeline as video."""
-    frame = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
-    if frame is None:
+    """Convert one image (JPG, PNG, WEBP, BMP, HEIC) to an ASCII PNG."""
+    try:
+        img = ImageOps.exif_transpose(Image.open(BytesIO(data))).convert("RGB")
+    except Exception:
+        if not HEIC_OK:
+            raise ValueError("HEIC is not supported on this server. Add pillow-heif to requirements.txt.")
         raise ValueError("Could not read this image. Try a JPG or PNG file.")
+    frame = cv2.cvtColor(np.asarray(img), cv2.COLOR_RGB2BGR)
     masks = get_glyph_masks(chars)
     session = get_session() if bg_mode == BG_AI else None
     src_h, src_w = frame.shape[:2]
@@ -411,7 +424,7 @@ header_slot.markdown(
 
 uploaded = st.file_uploader(
     "Upload your file",
-    type=["mp4", "mov", "avi", "mkv", "webm"] if media == "Video" else ["jpg", "jpeg", "png", "webp", "bmp"],
+        type=["mp4", "mov", "avi", "mkv", "webm"] if media == "Video" else ["jpg", "jpeg", "png", "webp", "bmp", "heic", "heif"],
 )
 
 COLOR_LABELS = {COLOR_ORIGINAL: "Original", COLOR_GREEN: "Green"}
