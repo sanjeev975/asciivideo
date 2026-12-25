@@ -23,6 +23,8 @@ SHARPEN_AMOUNT = 0.65      # edge recovery strength
 SMOOTH_SCALE = 32.0        # changes this large or bigger pass through without blending
 BG_AI = "AI (any background)"
 BG_PLAIN = "Plain backdrop (fast)"
+COLOR_ORIGINAL = "Original colors"
+COLOR_GREEN = "Green terminal"
 FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",  # Linux (packages.txt)
     "/System/Library/Fonts/Menlo.ttc",                      # macOS
@@ -84,12 +86,30 @@ header[data-testid="stHeader"] {{ display: none; }}
 /* Tighter gaps between widgets */
 [data-testid="stVerticalBlock"] {{ gap: 0.6rem; }}
 
+/* Keep two-column rows side by side, even on phones */
+[data-testid="stHorizontalBlock"] {{
+    flex-wrap: nowrap !important;
+    gap: 0.6rem;
+}}
+[data-testid="column"], [data-testid="stColumn"] {{
+    width: auto !important;
+    min-width: 0 !important;
+    flex: 1 1 0 !important;
+}}
+
 /* Text */
 [data-testid="stMarkdownContainer"] p {{ color: {TEXT}; }}
 [data-testid="stWidgetLabel"] p {{ color: {TEXT} !important; font-weight: 600; }}
 
+/* Radio options: short labels, slightly smaller, never wrapped */
+[data-testid="stRadio"] label {{ white-space: nowrap; }}
+[data-testid="stRadio"] label p, [data-testid="stRadio"] label div {{
+    color: {TEXT} !important;
+    font-size: 0.88rem !important;
+}}
+
 /* Control panels: white cards with sage borders */
-[data-testid="column"] > div {{
+[data-testid="column"] > div, [data-testid="stColumn"] > div {{
     background: {SURFACE};
     border: 1px solid {BORDER};
     border-radius: 12px;
@@ -119,7 +139,7 @@ header[data-testid="stHeader"] {{ display: none; }}
     border-radius: 999px;
 }}
 
-/* Buttons */
+/* Buttons: white text on dark green, including the text inside the button */
 .stButton > button, .stDownloadButton > button {{
     background: {GREEN};
     color: #FFFFFF !important;
@@ -127,6 +147,10 @@ header[data-testid="stHeader"] {{ display: none; }}
     border-radius: 10px;
     font-weight: 600;
     padding: 0.5rem 1.4rem;
+}}
+.stButton > button p, .stButton > button span,
+.stDownloadButton > button p, .stDownloadButton > button span {{
+    color: #FFFFFF !important;
 }}
 .stButton > button:hover, .stDownloadButton > button:hover {{
     background: {GREEN_HOVER};
@@ -144,8 +168,11 @@ video, img {{ border-radius: 12px; border: 1px solid {BORDER}; }}
 
 /* Phones */
 @media (max-width: 640px) {{
-    .block-container {{ padding-left: 1rem; padding-right: 1rem; }}
+    .block-container {{ padding-left: 0.6rem; padding-right: 0.6rem; }}
     .app-title {{ font-size: 1.2rem; }}
+    [data-testid="stRadio"] label p, [data-testid="stRadio"] label div {{
+        font-size: 0.85rem !important;
+    }}
 }}
 </style>
 """
@@ -241,7 +268,7 @@ def compute_ink(rgb, fg):
 
 
 def make_colors(rgb, ink, mode):
-    if mode == "Green terminal":
+    if mode == COLOR_GREEN:
         col = np.zeros(ink.shape + (3,), dtype=np.float32)
         col[..., 1] = np.clip(ink * 255 * 1.25, 0, 255)
         return col
@@ -285,7 +312,7 @@ def process_frame(frame_bgr, cols, rows, masks, session, bg_mode, color_mode, gl
         idx = np.where(ink > 0, (n_chars - 1) - idx, 0)
 
     colors = make_colors(sharp, ink, color_mode)
-    if color_mode != "Green terminal" and quant > 1:
+    if color_mode != COLOR_GREEN and quant > 1:
         colors = np.round(colors / quant) * quant   # fewer, cleaner colour steps
     canvas = render(idx, colors, masks, rows, cols)
     if glow:
@@ -387,13 +414,21 @@ uploaded = st.file_uploader(
     type=["mp4", "mov", "avi", "mkv", "webm"] if media == "Video" else ["jpg", "jpeg", "png", "webp", "bmp"],
 )
 
+COLOR_LABELS = {COLOR_ORIGINAL: "Original", COLOR_GREEN: "Green"}
+BG_LABELS = {BG_PLAIN: "Plain (fast)", BG_AI: "AI (any)"}
+
 c1, c2 = st.columns(2)
 with c1:
-    mode = st.radio("Color mode", ["Original colors", "Green terminal"])
+    mode = st.radio(
+        "Color mode",
+        [COLOR_ORIGINAL, COLOR_GREEN],
+        format_func=lambda v: COLOR_LABELS[v],
+    )
 with c2:
     bg_mode = st.radio(
         "Background",
         [BG_PLAIN, BG_AI],
+        format_func=lambda v: BG_LABELS[v],
         help="Plain backdrop: fast, works for white or plain walls. AI: works for any background, but slower.",
     )
 
@@ -407,7 +442,7 @@ with c4:
     else:
         max_seconds = 5   # not used for images
 
-with st.expander("Advanced settings"):
+with st.expander("Advanced settings", expanded=False):
     a1, a2 = st.columns(2)
     with a1:
         cols = st.slider("Characters per row", 60, 310, 170,
