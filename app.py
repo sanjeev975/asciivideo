@@ -47,13 +47,13 @@ THEME_CSS = f"""
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }}
 #MainMenu, footer {{ visibility: hidden; }}
-header[data-testid="stHeader"] {{ background: transparent !important; }}
-.block-container {{ max-width: 960px; padding-top: 2rem; }}
+header[data-testid="stHeader"] {{ display: none; }}
+.block-container {{ max-width: 960px; padding-top: 0.5rem; }}
 
 /* Header */
-.app-header {{ text-align: center; margin-bottom: 1.5rem; }}
+.app-header {{ text-align: center; margin-bottom: 0.75rem; }}
 .app-title {{
-    font-size: 2rem;
+    font-size: 1.4rem;
     font-weight: 800;
     color: {TEXT};
     margin: 0;
@@ -61,17 +61,17 @@ header[data-testid="stHeader"] {{ background: transparent !important; }}
 }}
 .app-sub {{
     color: {MUTED};
-    font-size: 1rem;
-    margin: 0.5rem 0 0.9rem 0;
+    font-size: 0.9rem;
+    margin: 0.25rem 0 0.5rem 0;
 }}
 .badges {{
     display: inline-block;
-    padding: 4px 14px;
+    padding: 3px 12px;
     border-radius: 999px;
     background: {SOFT_GREEN};
     color: {GREEN};
     border: 1px solid {BORDER};
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     font-weight: 600;
 }}
 
@@ -121,17 +121,18 @@ header[data-testid="stHeader"] {{ background: transparent !important; }}
     outline-offset: 2px;
 }}
 
-/* Progress bar and output video */
+/* Progress bar and output */
 [data-testid="stProgress"] > div > div > div > div {{ background: {GREEN} !important; }}
-video {{ border-radius: 12px; border: 1px solid {BORDER}; }}
+video, img {{ border-radius: 12px; border: 1px solid {BORDER}; }}
 
 /* Phones */
 @media (max-width: 640px) {{
     .block-container {{ padding-left: 1rem; padding-right: 1rem; }}
-    .app-title {{ font-size: 1.6rem; }}
+    .app-title {{ font-size: 1.2rem; }}
 }}
 </style>
 """
+
 
 @st.cache_resource(show_spinner="Loading background model (first time only)...")
 def get_session():
@@ -329,19 +330,40 @@ def convert(input_path, output_path, chars, cols, color_mode, bg_mode, glow, qua
     return n, has_audio
 
 
-st.set_page_config(page_title="ASCII Video Converter", page_icon="🎵", layout="centered")
+def convert_image(data, chars, cols, color_mode, bg_mode, glow, quant, invert):
+    """Convert one image to an ASCII PNG using the same frame pipeline as video."""
+    frame = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    if frame is None:
+        raise ValueError("Could not read this image. Try a JPG or PNG file.")
+    masks = get_glyph_masks(chars)
+    session = get_session() if bg_mode == BG_AI else None
+    src_h, src_w = frame.shape[:2]
+    rows = max(1, round(cols * (src_h / src_w) * CELL_W / CELL_H))
+    canvas, _ = process_frame(frame, cols, rows, masks, session, bg_mode, color_mode,
+                              glow, quant, 1.0, invert, None)
+    ok, png = cv2.imencode(".png", cv2.cvtColor(canvas, cv2.COLOR_RGB2BGR))
+    if not ok:
+        raise ValueError("Could not encode the result.")
+    return png.tobytes()
+
+
+st.set_page_config(page_title="ASCII Converter", page_icon="🎵", layout="centered")
 st.markdown(THEME_CSS, unsafe_allow_html=True)
 
 st.markdown(
     '<div class="app-header">'
-    '<h1 class="app-title">ASCII Video Converter</h1>'
-    '<p class="app-sub">Upload a short clip. The background fades out and every frame flows into text.</p>'
+    '<h1 class="app-title">ASCII Converter</h1>'
+    '<p class="app-sub">Turn a video or image into ASCII art.</p>'
     '<span class="badges">MP4 · ASCII · Audio kept</span>'
     '</div>',
     unsafe_allow_html=True,
 )
 
-uploaded = st.file_uploader("Video file", type=["mp4", "mov", "avi", "mkv", "webm"])
+media = st.radio("Input type", ["Video", "Image"], horizontal=True)
+uploaded = st.file_uploader(
+    "Upload your file",
+    type=["mp4", "mov", "avi", "mkv", "webm"] if media == "Video" else ["jpg", "jpeg", "png", "webp", "bmp"],
+)
 
 col1, col2 = st.columns(2)
 with col1:
@@ -366,25 +388,35 @@ with col2:
     )
 
 if uploaded and st.button("Convert", type="primary"):
-    with tempfile.TemporaryDirectory() as tmp:
-        in_path = os.path.join(tmp, "input" + os.path.splitext(uploaded.name)[1])
-        out_path = os.path.join(tmp, "ascii_output.mp4")
-        with open(in_path, "wb") as f:
-            f.write(uploaded.getbuffer())
-
-        progress = st.progress(0.0)
-        status = st.empty()
+    if media == "Image":
         try:
-            n, has_audio = convert(
-                in_path, out_path, CHARSETS[charset_name], cols, mode, bg_mode, glow, quant,
-                smoothing, invert, max_seconds, progress, status,
-            )
+            png = convert_image(uploaded.getvalue(), CHARSETS[charset_name], cols, mode,
+                                bg_mode, glow, quant, invert)
         except Exception as e:
             st.error(f"Conversion failed: {e}")
             st.stop()
+        st.image(png)
+        st.download_button("Download PNG", png, file_name="ascii_image.png", mime="image/png")
+    else:
+        with tempfile.TemporaryDirectory() as tmp:
+            in_path = os.path.join(tmp, "input" + os.path.splitext(uploaded.name)[1])
+            out_path = os.path.join(tmp, "ascii_output.mp4")
+            with open(in_path, "wb") as f:
+                f.write(uploaded.getbuffer())
 
-        status.write(f"Done: {n} frames." + ("" if has_audio else " (No audio. Install ffmpeg to keep sound.)"))
-        with open(out_path, "rb") as f:
-            video_bytes = f.read()
-        st.video(video_bytes)
-        st.download_button("Download MP4", video_bytes, file_name="ascii_video.mp4", mime="video/mp4")
+            progress = st.progress(0.0)
+            status = st.empty()
+            try:
+                n, has_audio = convert(
+                    in_path, out_path, CHARSETS[charset_name], cols, mode, bg_mode, glow, quant,
+                    smoothing, invert, max_seconds, progress, status,
+                )
+            except Exception as e:
+                st.error(f"Conversion failed: {e}")
+                st.stop()
+
+            status.write(f"Done: {n} frames." + ("" if has_audio else " (No audio. Install ffmpeg to keep sound.)"))
+            with open(out_path, "rb") as f:
+                video_bytes = f.read()
+            st.video(video_bytes)
+            st.download_button("Download MP4", video_bytes, file_name="ascii_video.mp4", mime="video/mp4")
