@@ -48,10 +48,16 @@ THEME_CSS = f"""
 }}
 #MainMenu, footer {{ visibility: hidden; }}
 header[data-testid="stHeader"] {{ display: none; }}
-.block-container {{ max-width: 960px; padding-top: 0.5rem; }}
+
+/* Tight top, extra bottom room so the floating Manage app button never covers the buttons */
+.block-container {{
+    max-width: 960px;
+    padding-top: 0.25rem;
+    padding-bottom: 8rem;
+}}
 
 /* Header */
-.app-header {{ text-align: center; margin-bottom: 0.75rem; }}
+.app-header {{ text-align: center; margin: 0 0 0.5rem 0; }}
 .app-title {{
     font-size: 1.4rem;
     font-weight: 800;
@@ -62,7 +68,7 @@ header[data-testid="stHeader"] {{ display: none; }}
 .app-sub {{
     color: {MUTED};
     font-size: 0.9rem;
-    margin: 0.25rem 0 0.5rem 0;
+    margin: 0.15rem 0 0.4rem 0;
 }}
 .badges {{
     display: inline-block;
@@ -75,6 +81,9 @@ header[data-testid="stHeader"] {{ display: none; }}
     font-weight: 600;
 }}
 
+/* Tighter gaps between widgets */
+[data-testid="stVerticalBlock"] {{ gap: 0.6rem; }}
+
 /* Text */
 [data-testid="stMarkdownContainer"] p {{ color: {TEXT}; }}
 [data-testid="stWidgetLabel"] p {{ color: {TEXT} !important; font-weight: 600; }}
@@ -84,14 +93,22 @@ header[data-testid="stHeader"] {{ display: none; }}
     background: {SURFACE};
     border: 1px solid {BORDER};
     border-radius: 12px;
-    padding: 1rem;
+    padding: 0.6rem 0.9rem;
 }}
 
-/* File uploader */
+/* Advanced settings expander */
+[data-testid="stExpander"] {{
+    background: {SURFACE};
+    border: 1px solid {BORDER} !important;
+    border-radius: 12px;
+}}
+
+/* File uploader: compact card */
 [data-testid="stFileUploader"] section {{
     background: {SURFACE} !important;
     border: 1px dashed {BORDER} !important;
     border-radius: 12px;
+    padding: 0.6rem 0.9rem !important;
 }}
 [data-testid="stFileUploader"] section small,
 [data-testid="stFileUploaderDropzoneInstructions"] * {{ color: {MUTED} !important; }}
@@ -350,42 +367,59 @@ def convert_image(data, chars, cols, color_mode, bg_mode, glow, quant, invert):
 st.set_page_config(page_title="ASCII Converter", page_icon="🎵", layout="centered")
 st.markdown(THEME_CSS, unsafe_allow_html=True)
 
-st.markdown(
+# Header slot: filled after the Input type is chosen so the badge can change.
+header_slot = st.empty()
+
+media = st.radio("Input type", ["Video", "Image"], horizontal=True)
+
+badge_text = "PNG · ASCII" if media == "Image" else "MP4 · ASCII · Audio kept"
+header_slot.markdown(
     '<div class="app-header">'
     '<h1 class="app-title">ASCII Converter</h1>'
     '<p class="app-sub">Turn a video or image into ASCII art.</p>'
-    '<span class="badges">MP4 · ASCII · Audio kept</span>'
+    f'<span class="badges">{badge_text}</span>'
     '</div>',
     unsafe_allow_html=True,
 )
 
-media = st.radio("Input type", ["Video", "Image"], horizontal=True)
 uploaded = st.file_uploader(
     "Upload your file",
     type=["mp4", "mov", "avi", "mkv", "webm"] if media == "Video" else ["jpg", "jpeg", "png", "webp", "bmp"],
 )
 
-col1, col2 = st.columns(2)
-with col1:
-    cols = st.slider("Characters per row", 60, 310, 170,
-                     help="More characters = more detail, but slower. 150 to 200 is a good range.")
-    max_seconds = st.slider("Max length (seconds)", 1, 10, 5, help="Longer clips take much longer.")
-    charset_name = st.selectbox("Character set", list(CHARSETS.keys()), index=0,
-                                help="Detailed has the most shades. Letters looks like text.")
-    invert = st.checkbox("Invert brightness", value=False,
-                         help="Dark areas become dense characters and bright areas become light ones.")
-    glow = st.checkbox("Neon glow", value=True)
-    smoothing = st.slider("Smoothing", 0.0, 1.0, 0.65, 0.05,
-                          help="Lower = smoother, less shimmer. 1 = off (sharpest, most flicker).")
-with col2:
+c1, c2 = st.columns(2)
+with c1:
     mode = st.radio("Color mode", ["Original colors", "Green terminal"])
-    quant = st.slider("Color steps", 1, 16, 4,
-                      help="Higher = fewer, cleaner colours. Only used in Original colors mode.")
+with c2:
     bg_mode = st.radio(
         "Background",
         [BG_PLAIN, BG_AI],
         help="Plain backdrop: fast, works for white or plain walls. AI: works for any background, but slower.",
     )
+
+c3, c4 = st.columns(2)
+with c3:
+    charset_name = st.selectbox("Character set", list(CHARSETS.keys()), index=0,
+                                help="Detailed has the most shades. Letters looks like text.")
+with c4:
+    if media == "Video":
+        max_seconds = st.slider("Max length (seconds)", 1, 10, 5, help="Longer clips take much longer.")
+    else:
+        max_seconds = 5   # not used for images
+
+with st.expander("Advanced settings"):
+    a1, a2 = st.columns(2)
+    with a1:
+        cols = st.slider("Characters per row", 60, 310, 170,
+                         help="More characters = more detail, but slower. 150 to 200 is a good range.")
+        smoothing = st.slider("Smoothing", 0.0, 1.0, 0.65, 0.05,
+                              help="Lower = smoother, less shimmer. 1 = off. Video only.")
+    with a2:
+        quant = st.slider("Color steps", 1, 16, 4,
+                          help="Higher = fewer, cleaner colours. Only used in Original colors mode.")
+        invert = st.checkbox("Invert brightness", value=False,
+                             help="Dark areas become dense characters and bright areas become light ones.")
+        glow = st.checkbox("Neon glow", value=True)
 
 if uploaded and st.button("Convert", type="primary"):
     if media == "Image":
