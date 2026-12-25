@@ -432,15 +432,20 @@ with c2:
         help="Plain backdrop: fast, works for white or plain walls. AI: works for any background, but slower.",
     )
 
-c3, c4 = st.columns(2)
-with c3:
+CHARSET_HELP = "Detailed has the most shades. Letters looks like text."
+
+if media == "Video":
+    c3, c4 = st.columns(2)
+    with c3:
+        charset_name = st.selectbox("Character set", list(CHARSETS.keys()), index=0,
+                                    help=CHARSET_HELP)
+    with c4:
+        max_seconds = st.slider("Max length (seconds)", 1, 10, 5,
+                                help="Longer clips take much longer.")
+else:
     charset_name = st.selectbox("Character set", list(CHARSETS.keys()), index=0,
-                                help="Detailed has the most shades. Letters looks like text.")
-with c4:
-    if media == "Video":
-        max_seconds = st.slider("Max length (seconds)", 1, 10, 5, help="Longer clips take much longer.")
-    else:
-        max_seconds = 5   # not used for images
+                                help=CHARSET_HELP)
+    max_seconds = 5   # not used for images
 
 with st.expander("Advanced settings", expanded=False):
     a1, a2 = st.columns(2)
